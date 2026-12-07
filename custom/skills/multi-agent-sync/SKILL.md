@@ -1,83 +1,78 @@
 ---
 name: multi-agent-sync
-description: >-
-  Discover Claude-only skills and slash commands that are missing in the user's
-  chosen AI agent harness (Antigravity/agy, Codex, Cursor, Pi, Claude Code,
-  Gemini CLI) and proactively offer to convert and sync them. Use on first run
-  in a project, when slash commands do not appear in agy, or when asked to sync
-  skills across agents.
+description: "自动检测当前 AI 宿主（Antigravity/agy、Codex、Cursor、Pi、Claude Code、Gemini CLI）中缺失的 Claude 独有技能与快捷指令，首次使用时主动询问用户是否一键转换并同步。适用于新项目首次启用、agy 中找不到 `/` 快捷指令，或需要跨多 Agent 同步 Skill 时。"
 ---
 
-# Multi-Agent Skill & Slash Command Sync
+# 多 Agent 技能与快捷指令适配（Multi-Agent Sync）
 
-Automatically detect skills and Claude-specific slash commands (`.claude/commands/**/*.md`, `.claude/skills/`, upstream `skills/`, `custom/skills/`, or optional `~/.claude/`) that are missing in the user's active agent harness, ask the user before applying changes, and sync them cleanly without mutating upstream files.
+自动扫描上游 `skills/`、自研 `custom/skills/` 以及 Claude 独有指令目录（`.claude/commands/**/*.md`、`.claude/skills/`，支持扩展扫描 `~/.claude/` 或其他项目目录），对比目标 Agent 当前已加载的技能，**先向用户展示差异并征得同意**，再干净地转换同步，全程不修改上游原文件。
 
-## When to Trigger
+## 触发时机
 
-- First time working in a project with Antigravity (`agy`) or another non-Claude harness when `.seo-agent/multi-agent-sync.json` does not yet record that target.
-- User reports that a Claude slash command or SEO skill cannot be triggered via `/` in `agy` (or Codex/Cursor/Pi/Gemini).
-- User explicitly asks to sync or port skills between agents (`/multi-agent-sync`).
+- 首次在 `agy`（或 Codex / Cursor / Pi / Gemini CLI）中打开本项目，且 `.seo-agent/multi-agent-sync.json` 尚未记录该宿主；
+- 用户反馈某个 Claude 快捷指令或 SEO Skill 在 `agy` 里输入 `/` 无法触发；
+- 用户主动调用 `/multi-agent-sync` 要求同步或迁移技能。
 
-## Step 1: Detect Missing Skills (Read-Only)
+## 第 1 步：只读扫描缺失项
 
-Run the read-only diff check first:
+先执行只读差异检测：
 
 ```bash
 python3 custom/scripts/agent_skill_sync.py diff --target agy --scope workspace --json
 ```
 
-Include global Claude commands/skills if the user uses Claude Code globally on this machine:
+如需同时检测本机全局 Claude Code（`~/.claude/`）里独有的快捷指令：
 
 ```bash
 python3 custom/scripts/agent_skill_sync.py diff --target agy --scope workspace --include-global-claude --json
 ```
 
-To pull Claude-only commands from another local project directory:
+如需从其他本地项目目录导入 Claude 独有指令：
 
 ```bash
 python3 custom/scripts/agent_skill_sync.py diff --target agy --extra-source /path/to/other-project --json
 ```
 
-Supported `--target` values: `agy`, `codex`, `cursor`, `pi`, `claude`, `gemini`.
+支持的目标宿主 `--target`：`agy`、`codex`、`cursor`、`pi`、`claude`、`gemini`。
 
-## Step 2: Proactively Ask the User Before Writing
+## 第 2 步：写盘前主动询问用户
 
-Present a concise summary of what is missing:
+向用户清晰汇总扫描结果：
 
-1. Highlight **Claude-only commands/skills** missing in the target harness (e.g., `/mini-trellis:remember` → `/mini-trellis-remember`, or upstream `/seo-*` skills).
-2. If `agy_budget_warning` is `true`, note that Antigravity shares a 20,000-token metadata budget across skills/MCP/agents and suggest excluding unused extensions with `--exclude`.
-3. Ask the user to confirm:
-   - Which target agent(s) to sync to (`agy`, `codex`, `cursor`, `pi`, `claude`, `gemini`);
-   - Scope: `workspace` (recommended, project-local) or `global` (machine-wide, requires explicit confirmation);
-   - Whether to sync all missing items or only a chosen subset (`--only` / `--exclude`).
+1. 重点列出**源端（尤其是 Claude 侧）存在、但当前 Agent 缺失**的技能与快捷指令（例如 `/mini-trellis:remember` → `/mini-trellis-remember`）；
+2. 若返回 `agy_budget_warning: true`，提醒 `agy` 所有技能/MCP/Agent 共享 20,000 token 元数据预算，建议用 `--exclude` 排除不用的扩展；
+3. 请用户确认：
+   - 要同步到哪个目标 Agent（`agy` / `codex` / `cursor` / `pi` / `claude` / `gemini`）；
+   - 同步范围：`workspace`（推荐，仅当前项目）或 `global`（本机全局，必须用户明确批准）；
+   - 同步全部缺失项，还是仅选指定项（`--only` / `--exclude`）。
 
-## Step 3: Preview, Apply, and Reload
+## 第 3 步：预览、执行与刷新生效
 
-Always preview with `--dry-run` first if the change set is large or targets `global`:
+范围较大或写入全局目录前，先用 `--dry-run` 预览变更：
 
 ```bash
 python3 custom/scripts/agent_skill_sync.py sync --target agy --scope workspace --dry-run
 ```
 
-After confirmation, apply:
+用户确认后正式写入：
 
 ```bash
 python3 custom/scripts/agent_skill_sync.py sync --target agy --scope workspace --apply
 ```
 
-## Target Adapter Behavior
+## 各宿主适配方式速查
 
-| Target | Workspace Location | Claude Command Conversion | Reload Step |
+| 目标宿主 | 工作区落盘位置 | Claude 快捷指令转换方式 | 生效方式 |
 | --- | --- | --- | --- |
-| `agy` | `.agents/skills.json` (zero-copy for `skills/` & `custom/skills/`) + `.agents/skills/<name>/SKILL.md` | Converts `.claude/commands/ns/cmd.md` → `.agents/skills/ns-cmd/SKILL.md` with YAML frontmatter | Run `/skills reload` inside `agy` |
-| `codex` | `.agents/skills/<name>/SKILL.md` | Converts to standard `SKILL.md` | Start a new Codex session |
-| `cursor` | `.cursor/skills/<name>/SKILL.md` | Converts to standard `SKILL.md` | Reload Cursor window / new chat |
-| `pi` | `.agents/skills/<name>/SKILL.md` + `.pi/prompts/<name>.md` | Copies prompt + creates `SKILL.md` | Restart Pi session |
-| `claude` | `.claude/skills/<name>/SKILL.md` | Syncs `custom/skills/` without duplicating upstream plugin `skills/` | Restart Claude Code |
-| `gemini` | `.gemini/skills/<name>/SKILL.md` | Converts to standard `SKILL.md` | Restart Gemini CLI |
+| `agy` | `.agents/skills.json`（零拷贝挂载 `skills/` 和 `custom/skills/`）+ `.agents/skills/<name>/SKILL.md` | 将 `.claude/commands/ns/cmd.md` 转为带 YAML frontmatter 的 `.agents/skills/ns-cmd/SKILL.md` | 在 `agy` 中运行 `/skills reload` |
+| `codex` | `.agents/skills/<name>/SKILL.md` | 转为标准 `SKILL.md` | 重开 Codex 会话 |
+| `cursor` | `.cursor/skills/<name>/SKILL.md` | 转为标准 `SKILL.md` | 重载 Cursor 或新建对话 |
+| `pi` | `.agents/skills/<name>/SKILL.md` + `.pi/prompts/<name>.md` | 同时生成 `SKILL.md` 与 Prompt 文件 | 重启 Pi 会话 |
+| `claude` | `.claude/skills/<name>/SKILL.md` | 同步 `custom/skills/`，不重复复制上游插件 `skills/` | 重启 Claude Code |
+| `gemini` | `.gemini/skills/<name>/SKILL.md` | 转为标准 `SKILL.md` | 重启 Gemini CLI |
 
-## Safety Rules
+## 安全边界
 
-- Never modify upstream `skills/*/SKILL.md` files; prefer `.agents/skills.json` or target-local copies so upstream merges stay conflict-free.
-- Never write to `~/.gemini/`, `~/.claude/`, or other global directories without explicit user approval.
-- Record successful syncs in `.seo-agent/multi-agent-sync.json` so subsequent sessions know first-run setup is complete.
+- **绝不修改上游 `skills/*/SKILL.md`**：保持上游目录原样，确保以后合并上游零冲突。
+- **未经用户明确同意，绝不写入全局目录**（如 `~/.gemini/`、`~/.claude/`）。
+- 同步成功后会在 `.seo-agent/multi-agent-sync.json` 记录状态，避免后续会话重复打扰。

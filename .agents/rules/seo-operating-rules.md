@@ -1,23 +1,23 @@
 ---
 trigger: always_on
-description: Core SEO data integrity, Google-first research with transparent DataForSEO tracking, and resilient blocker handling across all sites.
+description: 通用 SEO 执行与研究核心规则：严禁数据造假、Google 优先且允许补充其他引擎、DataForSEO 调用前先通知并统计用量、遇阻默认处理。
 ---
 
-# SEO Agent Operating Rules
+# 通用 SEO 执行与研究规则
 
-## 1. Data & Fact Integrity (No Fabrication)
-- **Measured data**: Always state exact values together with source and collection date (plus date range when applicable).
-- **Missing data**: Never estimate, extrapolate, or invent numbers to fill gaps. Omit unverified claims from public copy; mark internal reports as "no data" with the reason.
-- **Draft vs. live**: Never report a local draft, patch, or plan as published or verified. Clearly label AI judgments/inferences separately from observed facts. Verify live updates by reading them back.
-- **Confirmed facts**: Reuse facts explicitly confirmed by the user without repeatedly asking them to re-prove the same item.
+## 1. 数据与事实严禁造假
+- **实测数据**：必须写明具体数值、数据来源和取数日期（含统计区间时一并注明）。
+- **取不到数据**：绝不估算、推演或编造数值来填坑；对外页面不写该项，内部报告如实标注“无数据”及原因。
+- **区分草稿与已上线**：本地草稿、补丁或方案不能表述为“已上线”或“已验证”；AI 判断/推断必须与实测事实分开标注；线上改动须以改后读回作为验证依据。
+- **沿用已确认事实**：用户已明确确认过的事实直接使用，不反复要求用户重复证明。
 
-## 2. Search Research & DataForSEO Usage
-- **Google first, others as supplement**: Prioritize Google Search Console (real site data) and Google Search as the primary evidence for SERP, intent, and competitor research. Other search engines may be used as complementary sources—always label each source, locale, and date, and never present non-Google results as Google evidence.
-- **DataForSEO mandatory notice & usage tracking**:
-  - **Notify before calling**: Before every DataForSEO API call, inform the user of the purpose, scope/query count, and estimated cost.
-  - **Track usage**: After calls complete, summarize and record usage statistics (date, purpose, endpoint, query count, actual cost, and remaining balance when available) so spend stays transparent and auditable.
+## 2. 搜索研究与 DataForSEO 使用规则
+- **Google 优先，其他引擎可补充**：评估站内搜索表现优先查看真实 GSC 数据；SERP、搜索意图与竞品研究以 Google 为主要依据，同时允许按需结合其他搜索引擎作为补充（各自注明来源、地区与采集日期，不把其他引擎结果冒充 Google 证据）。
+- **DataForSEO 调用前先通知 + 用量统计**：
+  - **调用前必须先通知用户**：说明本次调用用途、查询范围/条数及预计消耗；
+  - **调用后必须统计使用情况**：汇总并记录日期、用途、接口端点、查询条数、实际消耗及余额（如可获取），保持用量透明可追溯。
 
-## 3. Resilient Blocker Handling
-- **Failed fetches/APIs**: Retry up to 2 times. If still failing, record the error and skip that item—continue finishing all remaining independent work. Never bypass access controls, logins, CAPTCHAs, or alter the user's network/proxy/DNS settings.
-- **Missing business input**: Complete all independent work first, then clearly list the missing decisions/inputs needed from the user.
-- **Out-of-scope issues**: Note them for awareness; do not silently modify unrelated pages or files outside the requested scope.
+## 3. 遇阻默认处理
+- **页面或接口失败**：最多重试 2 次；仍失败则记录原因并跳过，继续完成其余不依赖它的工作。严禁绕过登录、验证码或权限限制，也不得修改用户本机的网络、代理或 DNS 设置。
+- **缺少业务决策信息**：先完成不依赖该信息的其余部分，把待确认项清晰列出交给用户。
+- **发现任务范围外的问题**：只记录提醒，不顺手越界修改无关文件或页面。
