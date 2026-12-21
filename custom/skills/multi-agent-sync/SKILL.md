@@ -67,7 +67,7 @@ python3 custom/scripts/agent_skill_sync.py sync --target agy --scope workspace -
 | `agy` | `.agents/skills.json`（零拷贝挂载 `skills/` 和 `custom/skills/`）+ `.agents/skills/<name>/SKILL.md` | 将 `.claude/commands/ns/cmd.md` 转为带 YAML frontmatter 的 `.agents/skills/ns-cmd/SKILL.md` | 在 `agy` 中运行 `/skills reload` |
 | `codex` | `.agents/skills/<name>/SKILL.md` | 转为标准 `SKILL.md` | 重开 Codex 会话 |
 | `cursor` | `.cursor/skills/<name>/SKILL.md` | 转为标准 `SKILL.md` | 重载 Cursor 或新建对话 |
-| `pi` | `.agents/skills/<name>/SKILL.md` + `.pi/prompts/<name>.md` | 同时生成 `SKILL.md` 与 Prompt 文件 | 重启 Pi 会话 |
+| `pi` | 本仓库通过 `.pi/settings.json` 直接加载 `custom/skills-zh/` 和 `custom/skills/`；缺失项才同步到 `.agents/skills/` | Claude 快捷指令另生成 `.pi/prompts/<name>.md` | 在仓库根目录启动 Pi，执行 `/reload` 后用 `/skill:<name>` |
 | `claude` | `.claude/skills/<name>/SKILL.md` | 同步 `custom/skills/`，不重复复制上游插件 `skills/` | 重启 Claude Code |
 | `gemini` | `.gemini/skills/<name>/SKILL.md` | 转为标准 `SKILL.md` | 重启 Gemini CLI |
 

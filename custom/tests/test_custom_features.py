@@ -30,6 +30,18 @@ class TestMultiAgentSync(unittest.TestCase):
         for name in ("seo", "seo-audit", "seo-shopify", "multi-agent-sync", "seo-article-visual", "seo-site-mindmap"):
             self.assertIn(name, report["present_names"])
 
+    def test_pi_workspace_loads_skill_directories_without_copying(self) -> None:
+        report = sync_mod.compute_diff(REPO_ROOT, target="pi", scope="workspace")
+        self.assertEqual(report["missing"], [])
+        self.assertGreaterEqual(report["installed_count"], 33)
+
+    def test_codex_workspace_covers_all_upstream_and_custom_skills(self) -> None:
+        report = sync_mod.compute_diff(REPO_ROOT, target="codex", scope="workspace")
+        self.assertEqual(report["missing"], [])
+        self.assertGreaterEqual(report["installed_count"], 33)
+        for name in ("seo", "seo-audit", "seo-publish", "multi-agent-sync", "seo-article-visual", "seo-site-mindmap"):
+            self.assertIn(name, report["present_names"])
+
     def test_detect_and_convert_claude_only_command_to_agy_skill(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -250,6 +262,7 @@ class TestSiteMindmap(unittest.TestCase):
             md_text = Path(out["markdown"]).read_text(encoding="utf-8")
             self.assertIn("Updated Buying Guide", html_text)
             self.assertIn("架构视图（折叠明细）", html_text)
+            self.assertRegex(html_text, r'<button[^>]+id="btnCollapseAll"[^>]*>折叠全部</button>')
             self.assertIn("拖拽平移 · 滚轮缩放", html_text)
             self.assertIn("孤岛页面 / Orphan Pages", md_text)
             self.assertIn("/blogs/news/new-post", md_text)

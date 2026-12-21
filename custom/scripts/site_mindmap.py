@@ -505,6 +505,7 @@ def render_html(data: dict) -> str:
     background: rgba(255,255,255,0.95); backdrop-filter: blur(8px);
     border-bottom: 1px solid var(--border);
     display: flex; align-items: center; gap: 10px; padding: 0 16px;
+    overflow-x: auto;
     box-shadow: 0 1px 3px rgba(15,23,42,0.04);
   }}
   .brand {{ font-weight: 700; font-size: 15px; white-space: nowrap; display: flex; align-items: center; gap: 8px; }}
@@ -620,6 +621,7 @@ def render_html(data: dict) -> str:
       <button id="clearSearch" class="search-clear" title="清除">×</button>
     </div>
     <button class="btn" id="btnStructure">架构视图（折叠明细）</button>
+    <button class="btn" id="btnCollapseAll" title="只显示一级分类并清除搜索">折叠全部</button>
     <button class="btn btn-primary" id="btnExpandAll">展开全部 {stats['total_pages']} 项</button>
     <button class="btn" id="btnZoomOut">－</button>
     <button class="btn" id="btnReset">居中 100%</button>
@@ -797,6 +799,12 @@ viewport.addEventListener("wheel", e => {{
   tx = mx - (mx - tx) * (ns / scale); ty = my - (my - ty) * (ns / scale); scale = ns; applyTransform();
 }}, {{ passive: false }});
 document.getElementById("btnStructure").addEventListener("click", () => {{ setAllCollapsed(RAW_TREE, false, true); render(); resetView(true); }});
+document.getElementById("btnCollapseAll").addEventListener("click", () => {{
+  setAllCollapsed(RAW_TREE, true);
+  searchInput.value = "";
+  runSearch("");
+  resetView(true);
+}});
 document.getElementById("btnExpandAll").addEventListener("click", () => {{ setAllCollapsed(RAW_TREE, false, false); render(); scale = 0.72; tx = 32; ty = 24; applyTransform(); }});
 document.getElementById("btnZoomIn").addEventListener("click", () => {{ scale = Math.min(2.2, scale * 1.18); applyTransform(); }});
 document.getElementById("btnZoomOut").addEventListener("click", () => {{ scale = Math.max(0.18, scale * 0.85); applyTransform(); }});

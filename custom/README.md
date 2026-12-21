@@ -1,13 +1,13 @@
 # Preview 分支自定义扩展说明
 
-本分支（`preview`）基于上游 [`AgriciDaniel/claude-seo`](https://github.com/AgriciDaniel/claude-seo) 扩展。所有自研内容全部放在独立的 `.agents/` 和 `custom/` 目录中，**不改动上游任何原有文件**，后续拉取上游更新几乎零冲突。
+本分支（`preview`）基于上游 [`AgriciDaniel/claude-seo`](https://github.com/AgriciDaniel/claude-seo) 扩展。所有自研内容全部放在独立的 `.agents/`、`.pi/` 和 `custom/` 目录中，**不改动上游任何原有文件**，后续拉取上游更新几乎零冲突。
 
 ---
 
 ## 一、本分支新增能力
 
 1. **多 Agent 技能桥接与同步（`/multi-agent-sync`）**
-   - `.agents/skills.json` + `.agents/agents.json`：零拷贝将上游全部 29 个 `skills/` + 自研 3 个 `custom/skills/`（共 32 个 Skill）及 20 个 `agents/` 挂载到 Antigravity（`agy`）。
+   - `.agents/skills.json` + `.agents/agents.json`：将 30 个上游技能的中文入口（`custom/skills-zh/`，执行时自动加载最新上游 `skills/` 正文）与自研 3 个技能（`custom/skills/`）共 33 个中文 Skill 及 20 个 `agents/` 挂载到 Antigravity（`agy`）。
    - `.agents/rules/preview-platform-bridge.md`：在非 Claude Code 宿主中自动解析 `./scripts/claude-seo` 路径，并在首次使用时主动检测提示缺失的 Claude 独有指令。
    - `custom/scripts/agent_skill_sync.py`：支持扫描、差异对比、格式转换与同步到 `agy`、`codex`、`cursor`、`pi`、`claude`、`gemini`。
 
@@ -23,9 +23,13 @@
 
 ---
 
-## 二、全量 32 个快捷指令（Skill）中文速查表
+## 二、全量 33 个快捷指令（Skill）中文速查表
 
-在 `agy` 中输入 `/` 即可直接触发以下全部 32 个指令（上游 29 个原文件保持英文以保证合并零冲突，这里提供中文对照）：
+在 `agy` 中输入 `/` 即可直接触发以下全部 33 个指令（全部在 `/` 下拉列表中显示中文简介；上游 `skills/` 原文件保持未修改，确保合并上游零冲突）：
+
+**Pi**：在 `seo-agent-v2/` 根目录启动 Pi 并信任该项目，已有会话执行 `/reload`。项目级 [`.pi/settings.json`](../.pi/settings.json) 直接加载 `custom/skills-zh/` 和 `custom/skills/`，无需复制。下表中的命令在 Pi 中加 `skill:` 前缀，例如 `/skill:seo-audit https://example.com`。
+
+**Codex**：`.agents/skills/` 已通过相对软链接零拷贝指向 `custom/skills-zh/*` 与 `custom/skills/*`（连同 `mini-trellis-*`），在 `seo-agent-v2/` 根目录启动 Codex 即可用 `$seo-*` 直接调用全部 33 个 SEO 技能；非 Claude 宿主的 `./scripts/claude-seo` 路径桥接已写入根目录 `AGENTS.md`。
 
 ### 自研扩展（3 个）
 | 快捷指令 | 中文说明 |
@@ -34,7 +38,7 @@
 | `/seo-article-visual` | 博客与指南文章可视化优化（分平台、首次确认设计方案、自检与预览） |
 | `/seo-site-mindmap` | 全站页面结构思维导图自动创建、新建页面增量追加与孤岛页面分类 |
 
-### 上游核心 SEO 技能（29 个）
+### 上游核心 SEO 技能（30 个）
 | 快捷指令 | 中文说明 |
 | --- | --- |
 | `/seo` | SEO 综合总入口与自动路由分发 |
@@ -53,6 +57,7 @@
 | `/seo-drift` | 线上 SEO 变更基线采集与漂移对比监测 |
 | `/seo-plan` | 分行业战略级 SEO 规划 |
 | `/seo-programmatic` | 规模化/程序化 SEO（pSEO）规划与薄内容风险评估 |
+| `/seo-publish` | 已有 Markdown/MDX 博客文章的发布前校验、Git 分支提交与 PR 准备 |
 | `/seo-competitor-pages` | 竞品对比页与替代页研究与生成 |
 | `/seo-ecommerce` | 电商 SEO（商品 Schema、Merchant 清单与电商平台数据） |
 | `/seo-shopify` | Shopify 店铺签名抓取与专项审计 |
@@ -75,8 +80,10 @@
 # 运行自定义单元测试（仅依赖 Python 标准库）
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s custom/tests -v
 
-# 检查 agy 技能覆盖情况
+# 检查 Pi、agy 与 Codex 技能覆盖情况
+python3 custom/scripts/agent_skill_sync.py diff --target pi --scope workspace
 python3 custom/scripts/agent_skill_sync.py diff --target agy --scope workspace
+python3 custom/scripts/agent_skill_sync.py diff --target codex --scope workspace
 
 # 验证上游一致性与可移植性检查保持通过
 python3 scripts/consistency_check.py

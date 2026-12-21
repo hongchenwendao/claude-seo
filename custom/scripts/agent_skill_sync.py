@@ -263,6 +263,12 @@ def discover_target_installed(repo_root: Path, target: str, scope: str) -> set[s
     elif target == "pi":
         base = repo_root if scope == "workspace" else home
         installed |= {i.name for i in scan_skill_dir(base / ".agents" / "skills", "target")}
+        settings_path = base / ".pi" / "settings.json"
+        if scope == "workspace" and settings_path.is_file():
+            settings = json.loads(settings_path.read_text(encoding="utf-8"))
+            for path in settings.get("skills") or []:
+                skill_dir = settings_path.parent / Path(path).expanduser()
+                installed.update(i.name for i in scan_skill_dir(skill_dir, "target"))
         prompts_dir = base / ".pi" / "prompts"
         if prompts_dir.is_dir():
             for md in prompts_dir.glob("*.md"):
